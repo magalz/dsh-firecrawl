@@ -125,6 +125,32 @@ export function isValidBaseUrl(baseURL: string): boolean {
   return URL.canParse(baseURL)
 }
 
+/**
+ * True when `value` is an absolute http(s) URL.
+ *
+ * Search results are passed through to the seam unchanged, so this is the only
+ * check standing between an upstream oddity and a citation the model cannot
+ * open. Firecrawl normally returns absolute URLs, but a redirector can come
+ * back relative (`/go/v1/<token>`) or with another scheme (`javascript:`,
+ * `file:`), and the pattern below rejects both, as well as the scheme-only form
+ * (`http:///go/v1/<token>`) that a relative URL turns into once it has a scheme
+ * in front of it. The value comes from untrusted JSON, so it may not be a
+ * string at all.
+ */
+export function isAbsoluteHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  // The raw text is checked first: the URL parser skips extra slashes, reads
+  // `\` as `/` and strips tabs and newlines, so `http:///go/v1/x` or
+  // `http://\go/v1/x` would otherwise parse into host `go` and look valid.
+  // Requiring a character after `://` that is none of those rejects them, and
+  // requiring the value to be already trimmed keeps stray whitespace out of a
+  // citation.
+  if (value !== value.trim()) return false
+  if (!/^https?:\/\/[^/\\\s]/i.test(value)) return false
+  // Once the pattern holds, the parser can only yield http(s) with a host.
+  return URL.canParse(value)
+}
+
 /** Strip one trailing slash so `${base}/v2/search` never doubles it. */
 export function normalizeBaseUrl(baseURL: string): string {
   return baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL

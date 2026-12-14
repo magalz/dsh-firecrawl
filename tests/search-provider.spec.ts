@@ -173,6 +173,44 @@ describe('response mapping', () => {
     expect(mapSearchResponse({ data: { web: [{ title: 'no url' }, { url: '   ' }] } }).sources).toEqual([])
   })
 
+  it('drops a relative redirector URL instead of emitting an unopenable citation', () => {
+    expect(mapWebResult({ url: '/go/v1/AU-WSeQ', title: 'Pricing' })).toBeUndefined()
+    expect(mapSearchResponse({ data: { web: [{ url: '/go/v1/AU-WSeQ', title: 'Pricing' }] } }).sources).toEqual([])
+  })
+
+  it('drops the scheme-only form a relative URL becomes once prefixed', () => {
+    expect(mapWebResult({ url: 'http:///go/v1/AU-WSeQ' })).toBeUndefined()
+  })
+
+  it('drops a non-http scheme', () => {
+    expect(mapWebResult({ url: 'javascript:alert(1)' })).toBeUndefined()
+    expect(mapWebResult({ url: 'file:///etc/passwd' })).toBeUndefined()
+  })
+
+  it('drops a whitespace-padded URL instead of trimming it', () => {
+    expect(mapWebResult({ url: ' https://a.test ' })).toBeUndefined()
+    expect(mapWebResult({ url: 'https://a.test ' })).toBeUndefined()
+  })
+
+  it('drops the backslash and control-character forms the URL parser reads as a host', () => {
+    expect(mapWebResult({ url: 'http://\\go/v1/x' })).toBeUndefined()
+    expect(mapWebResult({ url: 'http://\n/go/v1/x' })).toBeUndefined()
+    expect(mapWebResult({ url: 'http://\t/go/v1/x' })).toBeUndefined()
+  })
+
+  it('drops a non-string URL from the untrusted wire instead of failing the search', () => {
+    const wire = { data: { web: [{ url: null }, { url: 42 }, { url: 'https://ok.test' }] } }
+    expect(mapSearchResponse(wire as never).sources.map(source => source.url)).toEqual(['https://ok.test'])
+  })
+
+  it('drops a news entry with a relative URL on the same rule', () => {
+    expect(mapNewsResult({ url: 'go/v1/x', date: '2026-08-14' })).toBeUndefined()
+  })
+
+  it('keeps an absolute http(s) URL unchanged', () => {
+    expect(mapWebResult({ url: 'http://a.test/p' })).toEqual({ url: 'http://a.test/p' })
+  })
+
   it('omits a blank title and a blank snippet instead of emitting empties', () => {
     expect(mapWebResult({ url: 'https://a.test', title: '  ', description: '' }))
       .toEqual({ url: 'https://a.test' })

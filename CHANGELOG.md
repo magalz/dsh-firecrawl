@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Search results are dropped, not passed through, when a result carries no
+  absolute http(s) URL. A relative redirector (`/go/v1/<token>`), its
+  scheme-only form (`http:///go/v1/<token>`), or a `javascript:`/`file:`
+  scheme would otherwise become a citation the model cannot open. Web and news
+  entries follow the same rule.
+- `pnpm run check:package` runs on Windows again: the script invoked bare
+  `npm`, which Node refuses to resolve to `npm.cmd` without a shell, so the
+  step failed with `spawnSync npm ENOENT` before checking anything.
+
 ## 0.2.0
 
 - Every request to the Firecrawl API now carries `integration: "_dsh_firecrawl"` in its JSON body, for both `web_search` (`/v2/search`) and `web_fetch` (`/v2/scrape`).
