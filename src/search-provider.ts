@@ -14,6 +14,7 @@ import type {
 } from '@deepseek-ai/dsh-web'
 import {
   FIRECRAWL_PROVIDER_ID,
+  isAbsoluteHttpUrl,
   isPositiveInteger,
   isValidBaseUrl,
   normalizeBaseUrl,
@@ -149,12 +150,15 @@ export function mapSearchResponse(
   return { sources, truncated: false }
 }
 
-/** Map one `data.web[]` entry, or `undefined` when it carries no usable URL. */
+/**
+ * Map one `data.web[]` entry, or `undefined` when it carries no absolute
+ * http(s) URL — a relative redirector or a non-web scheme is not a citation.
+ */
 export function mapWebResult(
   result: FirecrawlWebResult,
   maxCharsPerResult?: number,
 ): WebSearchSource | undefined {
-  if (!isNonblank(result.url)) return undefined
+  if (result.url === undefined || !isAbsoluteHttpUrl(result.url)) return undefined
   // Scraped markdown is the better snippet when it was requested; the
   // search-engine description is the fallback and the default.
   const snippet = clip(firstNonblank(result.markdown, result.description), maxCharsPerResult)
@@ -165,12 +169,12 @@ export function mapWebResult(
   }
 }
 
-/** Map one `data.news[]` entry, or `undefined` when it carries no usable URL. */
+/** Map one `data.news[]` entry, or `undefined` on the same URL rule as {@link mapWebResult}. */
 export function mapNewsResult(
   result: FirecrawlNewsResult,
   maxCharsPerResult?: number,
 ): WebSearchSource | undefined {
-  if (!isNonblank(result.url)) return undefined
+  if (result.url === undefined || !isAbsoluteHttpUrl(result.url)) return undefined
   const snippet = clip(firstNonblank(result.markdown, result.snippet), maxCharsPerResult)
   return {
     url: result.url,

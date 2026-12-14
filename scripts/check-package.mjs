@@ -15,11 +15,16 @@ const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 // --ignore-scripts: `prepare` would rebuild and write its progress to the same
 // stdout we are parsing. `pnpm run check` has already built by this point.
-const packed = JSON.parse(execFileSync(
-  'npm',
-  ['pack', '--dry-run', '--json', '--ignore-scripts'],
-  { cwd: root, encoding: 'utf8' },
-))
+//
+// Windows installs npm as `npm.cmd`, and Node refuses to spawn a .cmd/.bat
+// without a shell, so the bare `npm` lookup fails there with ENOENT. Going
+// through the command processor keeps the argument list explicit (no shell
+// quoting of the JSON we parse) and works on both platforms.
+const npmPack = ['pack', '--dry-run', '--json', '--ignore-scripts']
+const [command, args] = process.platform === 'win32'
+  ? [process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', 'npm', ...npmPack]]
+  : ['npm', npmPack]
+const packed = JSON.parse(execFileSync(command, args, { cwd: root, encoding: 'utf8' }))
 const shipped = new Set(packed[0].files.map(file => file.path))
 const failures = []
 
