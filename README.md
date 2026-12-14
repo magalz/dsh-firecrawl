@@ -241,7 +241,8 @@ when `scrapeContent` is on) → `snippet`. Each `data.news[]` entry maps `snippe
 → `snippet` and `date` → `publishedAt`; web results carry no date, so
 `publishedAt` is omitted for them. An entry is dropped — never given an
 invented URL — when it carries no absolute http(s) URL: a missing or blank
-`url`, a relative redirector such as `/go/v1/<token>`, the scheme-only form
+`url`, a value that is not a string or is padded with whitespace (it is not
+trimmed), a relative redirector such as `/go/v1/<token>`, the scheme-only form
 (`http:///go/v1/<token>`), or a non-web scheme. `content` is omitted because
 Firecrawl search returns no generated answer. A request's `maxResults` is sent
 as Firecrawl's `limit` as a cost optimization; the seam enforces the final
