@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Installing the plugin from git on Windows works again: `package.json` no
+  longer pins `packageManager`, which made DSH's bundled pnpm self-switch to
+  the pinned version and fail the prepare step with `ERR_PNPM_PREPARE_PACKAGE`.
+  CI pins pnpm 11.20.0 itself.
 - Search results are dropped, not passed through, when a result carries no
   absolute http(s) URL. A relative redirector (`/go/v1/<token>`), its
   scheme-only form (`http:///go/v1/<token>`), or a `javascript:`/`file:`
